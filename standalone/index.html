@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GharKhata - Smart Home Ledger Book</title>
+  
+  <!-- Tailwind CSS & Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- React 18, ReactDOM & Babel -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    /* Customs to align with saffron/orange-red neobrutalist styling */
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #2563eb !important; /* Medium Blue background as requested */
+      color: #0f172a;
+      transition: background-color 0.3s ease;
+    }
+    .dark body {
+      background-color: #172554 !important; /* matching dark deep blue */
+      color: #f1f5f9;
+    }
+
+    /* NeoBrutalist Card Borders & Shadow Theme */
+    .neobrutal-card {
+      border: 2px solid #0f172a !important;
+      border-radius: 18px !important;
+      box-shadow: 4px 4px 0px 0px #0f172a !important;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    }
+    .neobrutal-card:hover {
+      transform: translateY(-2px) !important;
+      box-shadow: 6px 6px 0px 0px #0f172a !important;
+    }
+    .dark .neobrutal-card {
+      background-color: #0d1527 !important;
+      border: 2px solid #334155 !important;
+      box-shadow: 4px 4px 0px 0px #1e293b !important;
+    }
+    .dark .neobrutal-card:hover {
+      box-shadow: 6px 6px 0px 0px #e03f00 !important;
+    }
+
+    /* Buttons neobrutalist feedback */
+    .neobrutal-btn {
+      border: 2px solid #0f172a !important;
+      box-shadow: 2px 2px 0px 0px #0f172a !important;
+      transition: all 0.1s ease !important;
+      font-weight: 800 !important;
+      text-transform: uppercase !important;
+      letter-spacing: 0.05em !important;
+    }
+    .neobrutal-btn:hover {
+      transform: translate(-1px, -1px) !important;
+      box-shadow: 3px 3px 0px 0px #0f172a !important;
+    }
+    .neobrutal-btn:active {
+      transform: translate(1px, 1px) !important;
+      box-shadow: 1px 1px 0px 0px #0f172a !important;
+    }
+    .dark .neobrutal-btn {
+      border: 2px solid #334155 !important;
+      box-shadow: 2px 2px 0px 0px #334155 !important;
+    }
+
+    /* Text Inputs with Saffron Red Border */
+    input, select, textarea {
+      border: 2px solid #0f172a !important;
+      border-radius: 12px !important;
+      box-shadow: 2px 2px 0px 0px #0f172a !important;
+      transition: all 0.2s ease !important;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none !important;
+      border-color: #e03f00 !important;
+      box-shadow: 4px 4px 0px 0px #e03f00 !important;
+    }
+    .dark input, .dark select, .dark textarea {
+      background-color: #0f172a !important;
+      color: #ffffff;
+      border-color: #334155 !important;
+      box-shadow: 2px 2px 0px 0px #334155 !important;
+    }
+    .dark input:focus, .dark select:focus, .dark textarea:focus {
+      border-color: #e03f00 !important;
+      box-shadow: 4px 4px 0px 0px #e03f00 !important;
+    }
+
+    /* Scrollbar Style */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #e03f00;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body class="transition-colors duration-300">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    // SVG Icons
+    const Icons = {
+      Home: () => <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>,
+      Plus: () => <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>,
+      Minus: () => <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>,
+      Trash: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>,
+      Search: () => <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>,
+      CheckCircle2: () => <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>,
+      Sparkles: () => <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>,
+      AlertTriangle: () => <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>,
+      Users: () => <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>,
+      TrendingUp: () => <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>,
+      Settings: () => <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg>,
+      Moon: () => <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>,
+      Sun: () => <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>,
+      ShoppingCart: () => <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>,
+      IndianRupee: ({ className = "" }) => <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className={className} strokeLinecap="round" strokeLinejoin="round"><path d="M6 3h12"/><path d="M6 8h12"/><path d="M6 13h8.5a4.5 4.5 0 0 0 0-9H6"/><path d="M6 13h3l7.5 7.5"/></svg>,
+      Wallet: () => <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>,
+      Package: () => <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.29 7 12 12 20.71 7"/><line x1="12" y1="22" x2="12" y2="12"/></svg>,
+      FileText: () => <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>,
+    };
+
+    // Dictionary for Bilingual Translation
+    const translations = {
+      EN: {
+        title: "GharKhata",
+        subtitle: "Smart Household Accounts & Ledger",
+        dashboard: "Dashboard",
+        expenses: "Expenses",
+        milk: "Milk Ledger",
+        vegetable: "Vegetables",
+        ration: "Ration Stock",
+        udhaar: "Udhaar Ledger",
+        budget: "Budget Planner",
+        family: "Family Hub",
+        assistant: "Ghar Companion",
+        lang: "हिन्दी",
+        today: "Today's Expense Summary",
+        totalSpent: "Total Monthly Outflow",
+        milkPending: "Pending Milk Balance",
+        udhaarPending: "Pending Udhaar",
+        recentEntries: "Recent Transactions",
+        noEntries: "No records found. Click to log new account entries!",
+        addExpense: "Log New Purchase",
+        category: "Category",
+        amount: "Amount",
+        notes: "Item Description / Notes",
+        paymentMethod: "Payment Method",
+        recordedBy: "Purchased By",
+        save: "Save Ledger Entry",
+        welcomeCleaned: "Slates cleaned successfully! Your brand new ledger account is ready for logging.",
+        welcomeHindi: "बधाई हो! पुराना डमी डाटा हटा दिया गया है। आपका नया हिसाब-किताब शुरू करने के लिए बिल्कुल तैयार है।"
+      },
+      HI: {
+        title: "घरखाता",
+        subtitle: "स्मार्ट घरेलू हिसाब-किताब एवं बही",
+        dashboard: "डैशबोर्ड",
+        expenses: "दैनिक खर्च",
+        milk: "दूध का हिसाब",
+        vegetable: "सब्जी रिकॉर्ड",
+        ration: "राशन स्टॉक",
+        udhaar: "उधार खाता",
+        budget: "बजट योजना",
+        family: "पारिवारिक हब",
+        assistant: "घर साथी",
+        lang: "English",
+        today: "आज का कुल खर्च",
+        totalSpent: "मासिक कुल खर्च",
+        milkPending: "लंबित दूध भुगतान",
+        udhaarPending: "लंबित उधार शेष",
+        recentEntries: "हाल के लेनदेन",
+        noEntries: "कोई रिकॉर्ड नहीं मिला। नया हिसाब दर्ज करने के लिए नीचे दिए गए फॉर्म का उपयोग करें!",
+        addExpense: "नया खर्च दर्ज करें",
+        category: "श्रेणी",
+        amount: "कुल राशि",
+        notes: "विवरण / विशेष नोट",
+        paymentMethod: "भुगतान का प्रकार",
+        recordedBy: "किसने खर्च किया",
+        save: "दर्ज करें",
+        welcomeCleaned: "Slates cleaned successfully! Your brand new ledger account is ready for logging.",
+        welcomeHindi: "बधाई हो! पुराना डमी डाटा हटा दिया गया है। आपका नया हिसाब-किताब शुरू करने के लिए बिल्कुल तैयार है।"
+      }
+    };
+
+    function App() {
+      const [lang, setLang] = useState('HI');
+      const [darkMode, setDarkMode] = useState(false);
+      const [activeTab, setActiveTab] = useState('dashboard');
+      
+      // Load initial state (clean slate) from localStorage or default empty slate
+      const [state, setState] = useState(() => {
+        const local = localStorage.getItem('gharkhata_standalone_state');
+        if (local) {
+          try {
+            return JSON.parse(local);
+          } catch(e) { }
+        }
+        return {
+          expenses: [],
+          milkRecords: [],
+          vegetableRecords: [],
+          rationItems: [
+            { id: 'rat1', name: 'Basmati Rice', currentStock: 0, minStock: 5, unit: 'kg' },
+            { id: 'rat2', name: 'Wheat Flour (Aata)', currentStock: 0, minStock: 10, unit: 'kg' },
+            { id: 'rat3', name: 'Refined Sugar', currentStock: 0, minStock: 3, unit: 'kg' },
+            { id: 'rat4', name: 'Mustard Oil', currentStock: 0, minStock: 4, unit: 'liters' },
+            { id: 'rat5', name: 'Toor Dal (Pulses)', currentStock: 0, minStock: 3, unit: 'kg' }
+          ],
+          persons: [],
+          udhaarEntries: [],
+          budgets: [
+            { category: 'Milk', limitAmount: 2500, spentAmount: 0 },
+            { category: 'Vegetable', limitAmount: 1500, spentAmount: 0 },
+            { category: 'Grocery', limitAmount: 5000, spentAmount: 0 },
+            { category: 'Custom', limitAmount: 2000, spentAmount: 0 }
+          ],
+          activeMember: 'Ramesh Sharma'
+        };
+      });
+
+      useEffect(() => {
+        localStorage.setItem('gharkhata_standalone_state', JSON.stringify(state));
+      }, [state]);
+
+      useEffect(() => {
+        const root = window.document.documentElement;
+        if (darkMode) {
+          root.classList.add('dark');
+        } else {
+          root.classList.remove('dark');
+        }
+      }, [darkMode]);
+
+      const t = translations[lang];
+
+      // Form States
+      const [expForm, setExpForm] = useState({ name: '', amount: '', category: 'Grocery', notes: '', paymentMethod: 'UPI' });
+      const [milkForm, setMilkForm] = useState({ vendor: 'Shyam Milk Vendor', qty: '1', rate: '60', status: 'PENDING' });
+      const [vegForm, setVegForm] = useState({ shop: '', amount: '', notes: '' });
+      const [udhaarForm, setUdhaarForm] = useState({ name: '', amount: '', type: 'GIVEN', notes: '' });
+      const [aiSearch, setAiSearch] = useState('');
+      const [aiReply, setAiReply] = useState('');
+
+      // Calculations
+      const totalExpenseSum = useMemo(() => {
+        return state.expenses.reduce((acc, curr) => acc + Number(curr.amount), 0);
+      }, [state.expenses]);
+
+      const milkPendingSum = useMemo(() => {
+        return state.milkRecords.reduce((acc, curr) => acc + (curr.status === 'PENDING' ? Number(curr.qty) * Number(curr.rate) : 0), 0);
+      }, [state.milkRecords]);
+
+      const udhaarPendingSum = useMemo(() => {
+        return state.udhaarEntries.reduce((acc, curr) => {
+          if (curr.settled) return acc;
+          return curr.type === 'GIVEN' ? acc + Number(curr.amount) : acc - Number(curr.amount);
+        }, 0);
+      }, [state.udhaarEntries]);
+
+      // Add Handlers
+      const handleAddExpense = (e) => {
+        e.preventDefault();
+        if (!expForm.name || !expForm.amount) return;
+        const newExp = {
+          id: 'exp_' + Date.now(),
+          name: expForm.name,
+          amount: Number(expForm.amount),
+          category: expForm.category,
+          notes: expForm.notes,
+          paymentMethod: expForm.paymentMethod,
+          date: new Date().toISOString().split('T')[0],
+          recordedBy: state.activeMember
+        };
+        setState(prev => ({
+          ...prev,
+          expenses: [newExp, ...prev.expenses]
+        }));
+        setExpForm({ name: '', amount: '', category: 'Grocery', notes: '', paymentMethod: 'UPI' });
+      };
+
+      const handleAddMilk = (e) => {
+        e.preventDefault();
+        const amt = Number(milkForm.qty) * Number(milkForm.rate);
+        const newMilk = {
+          id: 'milk_' + Date.now(),
+          vendorName: milkForm.vendor,
+          qty: Number(milkForm.qty),
+          rate: Number(milkForm.rate),
+          status: milkForm.status,
+          date: new Date().toISOString().split('T')[0]
+        };
+        setState(prev => ({
+          ...prev,
+          milkRecords: [newMilk, ...prev.milkRecords]
+        }));
+      };
+
+      const handleAddVeg = (e) => {
+        e.preventDefault();
+        if (!vegForm.amount) return;
+        const newVeg = {
+          id: 'veg_' + Date.now(),
+          shopName: vegForm.shop || 'Mandi Stall',
+          amount: Number(vegForm.amount),
+          notes: vegForm.notes,
+          date: new Date().toISOString().split('T')[0]
+        };
+        setState(prev => ({
+          ...prev,
+          vegetableRecords: [newVeg, ...prev.vegetableRecords]
+        }));
+        setVegForm({ shop: '', amount: '', notes: '' });
+      };
+
+      const handleAddUdhaar = (e) => {
+        e.preventDefault();
+        if (!udhaarForm.name || !udhaarForm.amount) return;
+        const newEntry = {
+          id: 'udh_' + Date.now(),
+          personName: udhaarForm.name,
+          amount: Number(udhaarForm.amount),
+          type: udhaarForm.type,
+          notes: udhaarForm.notes,
+          settled: false,
+          date: new Date().toISOString().split('T')[0]
+        };
+        setState(prev => ({
+          ...prev,
+          udhaarEntries: [newEntry, ...prev.udhaarEntries]
+        }));
+        setUdhaarForm({ name: '', amount: '', type: 'GIVEN', notes: '' });
+      };
+
+      const handleToggleSettleMilk = (id) => {
+        setState(prev => ({
+          ...prev,
+          milkRecords: prev.milkRecords.map(m => m.id === id ? { ...m, status: m.status === 'PAID' ? 'PENDING' : 'PAID' } : m)
+        }));
+      };
+
+      const handleToggleSettleUdhaar = (id) => {
+        setState(prev => ({
+          ...prev,
+          udhaarEntries: prev.udhaarEntries.map(u => u.id === id ? { ...u, settled: !u.settled } : u)
+        }));
+      };
+
+      const handleDeleteItem = (listKey, id) => {
+        setState(prev => ({
+          ...prev,
+          [listKey]: prev[listKey].filter(item => item.id !== id)
+        }));
+      };
+
+      const handleUpdateStock = (id, change) => {
+        setState(prev => ({
+          ...prev,
+          rationItems: prev.rationItems.map(item => {
+            if (item.id === id) {
+              const newStock = Math.max(0, item.currentStock + change);
+              return { ...item, currentStock: newStock };
+            }
+            return item;
+          })
+        }));
+      };
+
+      const handleAskAi = (e) => {
+        e.preventDefault();
+        if (!aiSearch.trim()) return;
+        setAiReply("Thinking...");
+        
+        // Custom interactive responses matching Kesariya Saffron ledger state
+        setTimeout(() => {
+          const q = aiSearch.toLowerCase();
+          if (q.includes('budget') || q.includes('खर्च') || q.includes('बजट')) {
+            setAiReply(lang === 'HI' 
+              ? `💡 घरखाता विश्लेषण: वर्तमान में आपका कुल मासिक खर्च ₹${totalExpenseSum} रुपये है। बजट को नियंत्रित रखने के लिए स्थानीय किराना सामान नकद के बजाये UPI से ट्रैक करें।`
+              : `💡 GharKhata AI Insight: Your total outflow is ₹${totalExpenseSum}. To conserve budget, streamline 'Milk' and 'Vegetables' logs which occupy your primary ledger items.`);
+          } else if (q.includes('milk') || q.includes('दूध')) {
+            setAiReply(lang === 'HI'
+              ? `🥛 दूध बही सलाह: आपका कुल लंबित दूध भुगतान ₹${milkPendingSum} है। कृपया समय पर श्याम डेयरी से हिसाब चुकता करें!`
+              : `🥛 Milk Advisory: Your pending milk dues stand at ₹${milkPendingSum}. Clearing invoices weekly maintains healthy trust indexes with dairy vendors.`);
+          } else if (q.includes('ration') || q.includes('राशन') || q.includes('stock')) {
+            setAiReply(lang === 'HI'
+              ? `🌾 राशन अलर्ट: गेंहू का आटा और चावल स्टॉक बिलकुल न्यून है। कृपया स्थानीय किराना दुकान से ख़रीददारी करें।`
+              : `🌾 Storehouse Tip: Multiple ration items are running low. Keep your minimum buffer stock setting higher for emergency supplies.`);
+          } else {
+            setAiReply(lang === 'HI'
+              ? `✨ नमस्ते! आपका घरखाता साफ़ सुथरा और सुरक्षित है। कोई भी सवाल जैसे "दूध का हिसाब" या "महीने का खर्चा" पूछें!`
+              : `✨ Warm greetings! Your GharKhata is safe and pristine. Write terms like "ration stock", "milk details" to receive targeted financial suggestions.`);
+          }
+        }, 800);
+      };
+
+      return (
+        <div className="min-h-screen flex flex-col pb-12">
+          {/* Header Layout */}
+          <header className="bg-white dark:bg-slate-900 border-b-4 border-slate-950 dark:border-slate-800 px-6 py-4 flex flex-col md:flex-row items-center justify-between sticky top-0 z-40 max-w-7xl w-full mx-auto rounded-b-2xl shadow-[4px_4px_0_0_#e03f00]">
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 bg-orange-600 rounded-xl flex items-center justify-center font-black text-2xl text-white border-2 border-slate-950 shadow-md">
+                ₹
+              </div>
+              <div>
+                <h1 className="text-xl font-black text-slate-950 dark:text-white uppercase tracking-tight flex items-center gap-2">
+                  {t.title} 
+                  <span className="text-xs bg-orange-100 text-orange-600 dark:bg-orange-950 dark:text-orange-300 px-2 py-0.5 rounded border border-orange-500 font-extrabold uppercase">PRO</span>
+                </h1>
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider">{t.subtitle}</p>
+              </div>
+            </div>
+
+            {/* Config & Language Swaps */}
+            <div className="flex items-center gap-3 mt-4 md:mt-0">
+              <button 
+                onClick={() => setLang(l => l === 'EN' ? 'HI' : 'EN')} 
+                className="px-3.5 py-1.5 bg-yellow-400 text-slate-950 text-xs rounded-xl font-black border-2 border-slate-950 shadow-xs hover:bg-yellow-300 transition-all uppercase"
+              >
+                {t.lang}
+              </button>
+              
+              <button 
+                onClick={() => setDarkMode(!darkMode)} 
+                className="p-2.5 bg-slate-100 dark:bg-slate-800 text-slate-950 dark:text-white rounded-xl border-2 border-slate-950 hover:bg-slate-200 transition-all"
+              >
+                {darkMode ? <Icons.Sun /> : <Icons.Moon />}
+              </button>
+            </div>
+          </header>
+
+          {/* Core Body Container */}
+          <main className="max-w-7xl w-full mx-auto px-4 mt-8 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            {/* Left Hand Navigation Bar (Spacious Tablet layout) */}
+            <nav className="lg:col-span-3 flex flex-row lg:flex-col gap-2 overflow-x-auto lg:overflow-visible pb-3 lg:pb-0 z-10 self-start">
+              {[
+                { id: 'dashboard', name: t.dashboard, icon: <Icons.Home /> },
+                { id: 'expenses', name: t.expenses, icon: <Icons.Wallet /> },
+                { id: 'milk', name: t.milk, icon: <Icons.ShoppingCart /> },
+                { id: 'vegetable', name: t.vegetable, icon: <Icons.Package /> },
+                { id: 'ration', name: t.ration, icon: <Icons.FileText /> },
+                { id: 'udhaar', name: t.udhaar, icon: <Icons.Users /> },
+                { id: 'assistant', name: t.assistant, icon: <Icons.Sparkles /> }
+              ].map(btn => (
+                <button
+                  key={btn.id}
+                  onClick={() => setActiveTab(btn.id)}
+                  className={`flex items-center gap-3 px-4 py-3 rounded-xl border-2 font-black tracking-wider uppercase text-xs shrink-0 transition-all ${
+                    activeTab === btn.id 
+                    ? 'bg-orange-650 text-white bg-orange-650 border-slate-950 translate-x-1 shadow-[2px_2px_0_0_#0f172a]' 
+                    : 'bg-white dark:bg-slate-900 border-slate-950 dark:border-slate-700 text-slate-900 dark:text-white hover:bg-orange-50 dark:hover:bg-orange-950/20'
+                  }`}
+                >
+                  {btn.icon}
+                  <span>{btn.name}</span>
+                </button>
+              ))}
+            </nav>
+
+            {/* Right Hand App Tab Layout */}
+            <div className="lg:col-span-9 space-y-6">
+              
+              {/* BRAND BULLETIN WELCOME PANEL */}
+              <div className="bg-slate-950 text-white p-6 rounded-2xl border-4 border-slate-900 shadow-[6px_6px_0_0_#e03f00] flex flex-col sm:flex-row items-center gap-6 relative overflow-hidden dark:bg-slate-900">
+                <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none">
+                  <Icons.TrendingUp />
+                </div>
+                {/* SVG vector representing GharKhata home graphic emblem */}
+                <svg className="w-16 h-16 shrink-0 text-orange-550 filter drop-shadow-md" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect width="100" height="100" rx="20" fill="#e03f00" />
+                  <path d="M50 20L20 50H30V80H70V50H80L50 20Z" fill="white" />
+                  <rect x="42" y="55" width="16" height="25" fill="#f59e0b" />
+                  <circle cx="50" cy="38" r="6" fill="#1e293b" />
+                </svg>
+                <div className="text-center sm:text-left z-10 space-y-1">
+                  <span className="text-[10px] bg-orange-600 text-white font-black px-3 py-1 rounded-full uppercase tracking-widest border border-white">
+                    {lang === 'HI' ? 'नया घरेलू खाता बही' : 'New Pure Account'}
+                  </span>
+                  <h2 className="text-xl font-black text-white leading-tight tracking-tight uppercase">
+                    {lang === 'HI' ? 'अशोक शर्मा का घरखाता' : 'Sharma Household Ledger'}
+                  </h2>
+                  <p className="text-xs text-orange-200 font-medium">
+                    {lang === 'HI' ? t.welcomeHindi : t.welcomeCleaned}
+                  </p>
+                </div>
+              </div>
+
+              {/* TAB VIEWS */}
+              {activeTab === 'dashboard' && (
+                <div className="space-y-6">
+                  {/* Ledger Metrics Boxes */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                    <div className="bg-white dark:bg-slate-900 p-5 neobrutal-card space-y-1">
+                      <p className="text-[10px] font-black uppercase text-slate-400">{t.totalSpent}</p>
+                      <p className="text-3xl font-black text-orange-600 tracking-tight flex items-center gap-1">
+                        <Icons.IndianRupee className="w-6 h-6" /> {totalExpenseSum}
+                      </p>
+                    </div>
+                    <div className="bg-white dark:bg-slate-900 p-5 neobrutal-card space-y-1">
+                      <p className="text-[10px] font-black uppercase text-slate-400">{t.milkPending}</p>
+                      <p className="text-3xl font-black text-blue-600 tracking-tight flex items-center gap-1">
+                        <Icons.IndianRupee className="w-6 h-6" /> {milkPendingSum}
+                      </p>
+                    </div>
+                    <div className="bg-white dark:bg-slate-900 p-5 neobrutal-card space-y-1">
+                      <p className="text-[10px] font-black uppercase text-slate-400">{t.udhaarPending}</p>
+                      <p className={`text-3xl font-black tracking-tight flex items-center gap-1 ${udhaarPendingSum >= 0 ? 'text-emerald-600' : 'text-red-500'}`}>
+                        <Icons.IndianRupee className="w-6 h-6" /> {Math.abs(udhaarPendingSum)}
+                        <span className="text-xs font-bold">{udhaarPendingSum >= 0 ? ' (Dr)' : ' (Cr)'}</span>
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Active Slate Overview Panel */}
+                  <div className="bg-white dark:bg-slate-900 p-6 neobrutal-card">
+                    <h3 className="text-md font-extrabold uppercase text-slate-800 dark:text-white pb-3 border-b-2 border-slate-100 dark:border-slate-800">
+                      {t.recentEntries}
+                    </h3>
+                    
+                    {state.expenses.length === 0 && state.milkRecords.length === 0 && state.udhaarEntries.length === 0 ? (
+                      <div className="py-12 text-center text-slate-400 uppercase text-xs font-bold space-y-1">
+                        <p>{t.noEntries}</p>
+                      </div>
+                    ) : (
+                      <div className="divide-y-2 divide-slate-150 dark:divide-slate-800 mt-4 space-y-2">
+                        {state.expenses.slice(0, 5).map(e => (
+                          <div key={e.id} className="flex justify-between items-center py-2.5 text-xs font-bold">
+                            <div>
+                              <p className="text-slate-950 dark:text-white uppercase leading-none">{e.name}</p>
+                              <span className="text-[10px] text-slate-400 uppercase">{e.category} | {e.date}</span>
+                            </div>
+                            <span className="text-orange-600 font-extrabold">₹{e.amount}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'expenses' && (
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+                  {/* Input Form Column */}
+                  <form onSubmit={handleAddExpense} className="md:col-span-5 bg-white dark:bg-slate-900 p-5 neobrutal-card space-y-4">
+                    <h3 className="text-xs font-black uppercase text-orange-600 border-b-2 border-orange-100 pb-2 mb-3">
+                      {t.addExpense}
+                    </h3>
+                    <div>
+                      <label className="block text-[10px] font-black uppercase text-slate-450 mb-1">{t.notes}</label>
+                      <input 
+                        type="text" 
+                        value={expForm.name} 
+                        onChange={e => setExpForm(prev => ({ ...prev, name: e.target.value }))}
+                        className="w-full px-3 py-2 text-xs" 
+                        placeholder="e.g. Sabzi Mandi stock" 
+                        required 
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[10px] font-black uppercase text-slate-450 mb-1">{t.amount} (₹)</label>
+                        <input 
+                          type="number" 
+                          value={expForm.amount} 
+                          onChange={e => setExpForm(prev => ({ ...prev, amount: e.target.value }))}
+                          className="w-full px-3 py-2 text-xs" 
+                          required 
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-black uppercase text-slate-450 mb-1">{t.category}</label>
+                        <select 
+                          value={expForm.category} 
+                          onChange={e => setExpForm(prev => ({ ...prev, category: e.target.value }))}
+                          className="w-full px-3 py-2 text-xs"
+                        >
+                          <option value="Grocery">Grocery</option>
+                          <option value="Milk">Milk</option>
+                          <option value="Vegetable">Vegetable</option>
+                          <option value="Electricity">Electricity</option>
+                          <option value="Custom">Custom</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-black uppercase text-slate-450 mb-1">{t.paymentMethod}</label>
+                      <select 
+                        value={expForm.paymentMethod} 
+                        onChange={e => setExpForm(prev => ({ ...prev, paymentMethod: e.target.value }))}
+                        className="w-full px-3 py-2 text-xs"
+                      >
+                        <option value="UPI">UPI</option>
+                        <option value="Cash">Cash</option>
+                        <option value="Debit Card">Debit Card</option>
+                      </select>
+                    </div>
+                    <button type="submit" className="w-full py-2.5 bg-orange-600 text-white rounded-xl neobrutal-btn">
+                      {t.save}
+                    </button>
+                  </form>
+
+                  {/* List Columns */}
+                  <div className="md:col-span-7 bg-white dark:bg-slate-900 p-5 neobrutal-card space-y-4">
+                    <h3 className="text-xs font-black uppercase text-slate-800 dark:text-white border-b-2 border-slate-100 pb-2 mb-3">
+                      {t.expenses} Ledger Logs
+                    </h3>
+                    {state.expenses.length === 0 ? (
+                      <p className="text-xs text-slate-400 font-bold uppercase py-12 text-center">{t.noEntries}</p>
+                    ) : (
+                      <div className="space-y-3 max-h-[350px] overflow-y-auto pr-1">
+                        {state.expenses.map(e => (
+                          <div key={e.id} className="p-3 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl flex items-center justify-between text-xs font-bold">
+                            <div>
+                              <p className="uppercase text-slate-900 dark:text-white leading-none">{e.name}</p>
+                              <span className="text-[9px] text-orange-600 uppercase tracking-widest">{e.category} ({e.paymentMethod})</span>
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <span className="text-orange-600 font-extrabold text-sm">₹{e.amount}</span>
+                              <button 
+                                onClick={() => handleDeleteItem('expenses', e.id)} 
+                                className="p-1 px-2 text-red-500 rounded border border-red-500 hover:bg-red-50"
+                              >
+                                <Icons.Trash />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'milk' && (
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+                  {/* Milk Input form */}
+                  <form onSubmit={handleAddMilk} className="md:col-span-5 bg-white dark:bg-slate-900 p-5 neobrutal-card space-y-4">
+                    <h3 className="text-xs font-black uppercase text-blue-650 border-b-2 border-slate-100 pb-2">
+                      Record Milk Delivery
+                    </h3>
+                    <div>
+                      <label className="block text-[10px] font-black uppercase text-slate-450 mb-1">Vendor Name</label>
+                      <select 
+                        value={milkForm.vendor} 
+                        onChange={e => setMilkForm(prev => ({ ...prev, vendor: e.target.value }))}
+                        className="w-full px-3 py-2 text-xs"
+                      >
+                        <option value="Shyam Milk Vendor">Shyam Milk Vendor</option>
+                        <option value="Amul Milk Vendor">Amul Milk Vendor</option>
+                      </select>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[10px] font-black uppercase text-slate-450 mb-1">Liters (qty)</label>
+                        <input 
+                          type="number" 
+                          step="0.1" 
+                          value={milkForm.qty} 
+                          onChange={e => setMilkForm(prev => ({ ...prev, qty: e.target.value }))}
+                          className="w-full px-2 py-2 text-xs" 
+                          required 
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-black uppercase text-slate-450 mb-1">Rate / Liter (₹)</label>
+                        <input 
+                          type="number" 
+                          value={milkForm.rate} 
+                          onChange={e => setMilkForm(prev => ({ ...prev, rate: e.target.value }))}
+                          className="w-full px-2 py-2 text-xs" 
+                          required 
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-black uppercase text-slate-450 mb-1">Receipt Status</label>
+                      <select 
+                        value={milkForm.status} 
+                        onChange={e => setMilkForm(prev => ({ ...prev, status: e.target.value }))}
+                        className="w-full px-3 py-2 text-xs"
+                      >
+                        <option value="PENDING">PENDING (उधार)</option>
+                        <option value="PAID">PAID (नकद)</option>
+                      </select>
+                    </div>
+                    <button type="submit" className="w-full py-2.5 bg-blue-600 text-white rounded-xl neobrutal-btn">
+                      Log Delivery
+                    </button>
+                  </form>
+
+                  {/* Milk List */}
+                  <div className="md:col-span-7 bg-white dark:bg-slate-900 p-5 neobrutal-card space-y-4">
+                    <h3 className="text-xs font-black uppercase text-slate-800 dark:text-white border-b-2 border-slate-100 pb-2">
+                      Saved Milk Ledger Logs
+                    </h3>
+                    {state.milkRecords.length === 0 ? (
+                      <p className="text-xs text-slate-400 font-bold uppercase py-12 text-center">No milk logs entered yet.</p>
+                    ) : (
+                      <div className="space-y-3 max-h-[350px] overflow-y-auto pr-1">
+                        {state.milkRecords.map(m => (
+                          <div key={m.id} className="p-3 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl flex items-center justify-between text-xs font-bold">
+                            <div>
+                              <p className="uppercase text-slate-900 dark:text-white leading-none">{m.vendorName}</p>
+                              <span className="text-[9px] text-slate-400 uppercase tracking-widest">{m.qty} Ltrs @ ₹{m.rate}/L</span>
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <button 
+                                onClick={() => handleToggleSettleMilk(m.id)}
+                                className={`px-2.5 py-1 text-[10px] font-extrabold uppercase rounded border ${
+                                  m.status === 'PAID' ? 'bg-emerald-100 text-emerald-800 border-emerald-500' : 'bg-red-100 text-red-800 border-red-500'
+                                }`}
+                              >
+                                {m.status}
+                              </button>
+                              <span className="text-blue-600 font-extrabold text-sm">₹{m.qty * m.rate}</span>
+                              <button 
+                                onClick={() => handleDeleteItem('milkRecords', m.id)} 
+                                className="p-1 text-red-500"
+                              >
+                                <Icons.Trash />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'vegetable' && (
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+                  {/* Form */}
+                  <form onSubmit={handleAddVeg} className="md:col-span-5 bg-white dark:bg-slate-900 p-5 neobrutal-card space-y-4">
+                    <h3 className="text-xs font-black uppercase text-emerald-650 border-b-2 border-slate-100 pb-2">
+                      Record Veg Purchase
+                    </h3>
+                    <div>
+                      <label className="block text-[10px] font-black uppercase text-slate-450 mb-1">Mandi Shop / Vendor</label>
+                      <input 
+                        type="text" 
+                        value={vegForm.shop} 
+                        onChange={e => setVegForm(prev => ({ ...prev, shop: e.target.value }))}
+                        className="w-full px-3 py-2 text-xs" 
+                        placeholder="e.g. Verma Vegetable stall" 
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-black uppercase text-slate-450 mb-1">Bill Amount (₹)</label>
+                      <input 
+                        type="number" 
+                        value={vegForm.amount} 
+                        onChange={e => setVegForm(prev => ({ ...prev, amount: e.target.value }))}
+                        className="w-full px-3 py-2 text-xs" 
+                        required 
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-black uppercase text-slate-450 mb-1">Vegetables notes</label>
+                      <textarea 
+                        value={vegForm.notes} 
+                        onChange={e => setVegForm(prev => ({ ...prev, notes: e.target.value }))}
+                        className="w-full px-3 py-1.5 text-xs h-16" 
+                        placeholder="e.g. Tomato 2kg, Spinach"
+                      />
+                    </div>
+                    <button type="submit" className="w-full py-2.5 bg-emerald-600 text-white rounded-xl neobrutal-btn">
+                      Log Sabzi Bill
+                    </button>
+                  </form>
+
+                  {/* List */}
+                  <div className="md:col-span-7 bg-white dark:bg-slate-900 p-5 neobrutal-card space-y-4">
+                    <h3 className="text-xs font-black uppercase text-slate-800 dark:text-white border-b-2 border-slate-100 pb-2">
+                      Sabzi Ledger records
+                    </h3>
+                    {state.vegetableRecords.length === 0 ? (
+                      <p className="text-xs text-slate-400 font-bold uppercase py-12 text-center">No reports captured yet.</p>
+                    ) : (
+                      <div className="space-y-3 max-h-[350px] overflow-y-auto pr-1">
+                        {state.vegetableRecords.map(v => (
+                          <div key={v.id} className="p-3 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl flex items-center justify-between text-xs font-bold">
+                            <div>
+                              <p className="uppercase text-slate-900 dark:text-white leading-none">{v.shopName}</p>
+                              <span className="text-[10px] text-slate-400 font-normal">{v.notes}</span>
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <span className="text-emerald-600 font-extrabold text-sm">₹{v.amount}</span>
+                              <button 
+                                onClick={() => handleDeleteItem('vegetableRecords', v.id)} 
+                                className="p-1 px-2 text-red-500 rounded border border-red-500 hover:bg-red-50"
+                              >
+                                <Icons.Trash />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'ration' && (
+                <div className="bg-white dark:bg-slate-900 p-6 neobrutal-card space-y-4">
+                  <h3 className="text-md font-extrabold uppercase text-slate-950 dark:text-white pb-3 border-b-2 border-slate-100">
+                    Monthly Kitchen Ration Inventory
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {state.rationItems.map(item => {
+                      const isLow = item.currentStock < item.minStock;
+                      return (
+                        <div key={item.id} className={`p-4 rounded-xl border-2 flex items-center justify-between text-xs font-bold ${
+                          isLow ? 'border-red-500 bg-red-50/10' : 'border-slate-200 dark:border-slate-800 bg-slate-50/10'
+                        }`}>
+                          <div>
+                            <p className="uppercase text-slate-900 dark:text-white leading-tight">{item.name}</p>
+                            <span className="text-[9px] text-slate-400 uppercase font-medium">buffer min: {item.minStock} {item.unit}</span>
+                          </div>
+                          
+                          <div className="flex items-center gap-2.5">
+                            <button 
+                              onClick={() => handleUpdateStock(item.id, -1)} 
+                              className="w-7 h-7 bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-400 rounded flex items-center justify-center font-black"
+                            >
+                              -
+                            </button>
+                            <span className={`text-sm px-2 font-black ${isLow ? 'text-red-500' : 'text-slate-950 dark:text-white'}`}>
+                              {item.currentStock} {item.unit}
+                            </span>
+                            <button 
+                              onClick={() => handleUpdateStock(item.id, 1)} 
+                              className="w-7 h-7 bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-400 rounded flex items-center justify-center font-black"
+                            >
+                              +
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'udhaar' && (
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+                  {/* Udhaar form */}
+                  <form onSubmit={handleAddUdhaar} className="md:col-span-5 bg-white dark:bg-slate-900 p-5 neobrutal-card space-y-4">
+                    <h3 className="text-xs font-black uppercase text-amber-650 border-b-2 border-slate-100 pb-2">
+                      New Udhaar Entry
+                    </h3>
+                    <div>
+                      <label className="block text-[10px] font-black uppercase text-slate-450 mb-1">Debtor / Creditor Person Name</label>
+                      <input 
+                        type="text" 
+                        value={udhaarForm.name} 
+                        onChange={e => setUdhaarForm(prev => ({ ...prev, name: e.target.value }))}
+                        className="w-full px-3 py-2 text-xs" 
+                        placeholder="e.g. Ramesh Uncle" 
+                        required 
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[10px] font-black uppercase text-slate-450 mb-1">Total Loan Amount (₹)</label>
+                        <input 
+                          type="number" 
+                          value={udhaarForm.amount} 
+                          onChange={e => setUdhaarForm(prev => ({ ...prev, amount: e.target.value }))}
+                          className="w-full px-3 py-2 text-xs" 
+                          required 
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-black uppercase text-slate-450 mb-1">Flow Direction</label>
+                        <select 
+                          value={udhaarForm.type} 
+                          onChange={e => setUdhaarForm(prev => ({ ...prev, type: e.target.value }))}
+                          className="w-full px-3 py-2 text-xs"
+                        >
+                          <option value="GIVEN">GIVEN (दिया)</option>
+                          <option value="TAKEN">TAKEN (लिया)</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-black uppercase text-slate-450 mb-1">Loan Notes</label>
+                      <input 
+                        type="text" 
+                        value={udhaarForm.notes} 
+                        onChange={e => setUdhaarForm(prev => ({ ...prev, notes: e.target.value }))}
+                        className="w-full px-3 py-2 text-xs" 
+                        placeholder="e.g. given for emergency medical support" 
+                      />
+                    </div>
+                    <button type="submit" className="w-full py-2.5 bg-yellow-550 text-slate-950 btn-amber rounded-xl font-bold border-2 border-slate-950 shadow-xs hover:bg-yellow-400 transition-all uppercase">
+                      Record Balance
+                    </button>
+                  </form>
+
+                  {/* Udhaar logs */}
+                  <div className="md:col-span-7 bg-white dark:bg-slate-900 p-5 neobrutal-card space-y-4">
+                    <h3 className="text-xs font-black uppercase text-slate-800 dark:text-white border-b-2 border-slate-100 pb-2">
+                      Saved Loan Book
+                    </h3>
+                    {state.udhaarEntries.length === 0 ? (
+                      <p className="text-xs text-slate-400 font-bold uppercase py-12 text-center">Your loan workbook is empty.</p>
+                    ) : (
+                      <div className="space-y-3 max-h-[350px] overflow-y-auto pr-1">
+                        {state.udhaarEntries.map(u => (
+                          <div key={u.id} className={`p-3 border rounded-xl flex items-center justify-between text-xs font-bold ${
+                            u.settled ? 'bg-slate-150 line-through opacity-50' : 'bg-slate-50 dark:bg-slate-950'
+                          }`}>
+                            <div>
+                              <p className="uppercase text-slate-900 dark:text-white leading-none">{u.personName}</p>
+                              <span className="text-[9px] text-slate-405 block uppercase">Flow: {u.type} | {u.notes}</span>
+                            </div>
+                            <div className="flex items-center gap-2.5">
+                              <button 
+                                onClick={() => handleToggleSettleUdhaar(u.id)}
+                                className={`px-2 py-0.5 rounded text-[9px] border font-black uppercase ${
+                                  u.settled ? 'bg-emerald-100 text-emerald-800 border-emerald-500' : 'bg-amber-100 text-amber-805 border-amber-500'
+                                }`}
+                              >
+                                {u.settled ? 'Settled' : 'Unpaid'}
+                              </button>
+                              <span className={`font-extrabold text-sm ${u.type === 'GIVEN' ? 'text-emerald-600' : 'text-red-500'}`}>
+                                ₹{u.amount}
+                              </span>
+                              <button 
+                                onClick={() => handleDeleteItem('udhaarEntries', u.id)} 
+                                className="p-1 text-red-500"
+                              >
+                                <Icons.Trash />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'assistant' && (
+                <div className="bg-white dark:bg-slate-900 p-6 neobrutal-card space-y-4">
+                  <div className="flex items-center gap-3 pb-3 border-b-2 border-orange-100">
+                    <div className="p-2 bg-orange-100 text-orange-600 rounded-lg">
+                      <Icons.Sparkles />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-black uppercase text-slate-900 dark:text-white leading-none">
+                        Ghar Companion - AI Financial Advisory
+                      </h3>
+                      <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Simulated offline intelligence based on ledger data</p>
+                    </div>
+                  </div>
+
+                  <form onSubmit={handleAskAi} className="flex gap-3">
+                    <input 
+                      type="text" 
+                      value={aiSearch}
+                      onChange={e => setAiSearch(e.target.value)}
+                      className="flex-1 px-4 py-2 text-xs" 
+                      placeholder={lang === 'HI' ? 'बजट या राशन की स्थिति पूछें...' : 'Ask about milk pending or remaining budget...'}
+                    />
+                    <button type="submit" className="px-5 py-2 bg-orange-600 text-white rounded-xl neobrutal-btn uppercase text-xs font-black">
+                      Ask
+                    </button>
+                  </form>
+
+                  {aiReply && (
+                    <div className="p-4 bg-orange-50 dark:bg-slate-950 border-2 border-orange-200 dark:border-slate-800 rounded-xl">
+                      <p className="text-xs font-bold text-slate-900 dark:text-slate-100 whitespace-pre-line leading-relaxed">
+                        {aiReply}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+            </div>
+          </main>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>

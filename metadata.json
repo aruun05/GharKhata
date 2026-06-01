@@ -1,0 +1,6 @@
+{
+  "name": "GharKhata - Smart Ghar Kharcha Manager",
+  "description": "Smart Ghar Kharcha Manager (GharKhata) is a comprehensive household ledger, milk/vegetable ledger, family budgets tracker, udhaar ledger, and AI expense analyzer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
